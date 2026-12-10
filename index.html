@@ -131,6 +131,26 @@ input::placeholder{color:rgba(255,255,255,.42)}
 input:focus{border-color:var(--warm);background:var(--panel-strong);box-shadow:0 0 0 3px rgba(255,184,107,.22)}
 #question{font-size:18px;min-height:60px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.book-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.book-chip{
+appearance:none;border:1.5px solid var(--line);background:var(--panel);color:#fff;
+border-radius:999px;padding:10px 14px;font-family:inherit;font-size:14px;font-weight:700;
+cursor:pointer;transition:border-color.12s ease, background.12s ease;
+}
+.book-chip:active{transform:scale(.97)}
+.book-chip[aria-pressed="true"]{
+border-color:var(--warm);background:rgba(255,184,107,.20);
+box-shadow:0 0 0 3px rgba(255,184,107,.18);
+}
+.book-chip.other{font-weight:400;color:var(--ink-dim)}
+.stepper{display:flex;align-items:stretch;gap:8px}
+.stepper input{flex:1;min-width:0;text-align:center}
+.step-btn{
+appearance:none;border:1.5px solid var(--line);background:var(--panel);color:#fff;
+border-radius:14px;width:54px;min-height:56px;font-size:22px;font-weight:700;
+cursor:pointer;font-family:inherit;flex:none;
+}
+.step-btn:active{transform:scale(.96)}
 .carry{
 display:flex;align-items:center;justify-content:space-between;gap:10px;
 margin:2px 2px 0;font-size:12.5px;color:var(--ink-faint);line-height:1.5;
@@ -229,18 +249,30 @@ box-shadow:0 12px 28px rgba(255,157,69,.30);
 </label>
 
 <div class="section-label">3. どこで出てきた？</div>
+<div class="book-chips" id="bookChips" role="group" aria-label="よく読む本">
+<button type="button" class="book-chip" data-book="Hartshorne『Algebraic Geometry』" aria-pressed="false">Hartshorne『Algebraic Geometry』</button>
+<button type="button" class="book-chip other" data-book="" aria-pressed="false">＋ ほかの本</button>
+</div>
 <label class="field">
-<span>本</span>
+<span>本 <span class="opt">— チップをタップするか、ここに直接書く</span></span>
 <input type="text" id="book" placeholder="例：Hartshorne『Algebraic Geometry』" autocomplete="off">
 </label>
 <div class="grid2">
 <label class="field">
 <span>章</span>
-<input type="text" id="chapter" placeholder="例：第II章" autocomplete="off">
+<div class="stepper">
+<button type="button" class="step-btn" data-step-target="chapter" data-step="-1" aria-label="章を1つ戻す">−</button>
+<input type="text" id="chapter" inputmode="numeric" placeholder="例：3" autocomplete="off">
+<button type="button" class="step-btn" data-step-target="chapter" data-step="1" aria-label="章を1つ進める">＋</button>
+</div>
 </label>
 <label class="field">
 <span>ページ</span>
+<div class="stepper">
+<button type="button" class="step-btn" data-step-target="page" data-step="-1" aria-label="ページを1つ戻す">−</button>
 <input type="tel" id="page" inputmode="numeric" placeholder="例：85" autocomplete="off">
+<button type="button" class="step-btn" data-step-target="page" data-step="1" aria-label="ページを1つ進める">＋</button>
+</div>
 </label>
 </div>
 <div class="carry">
@@ -330,23 +362,100 @@ if (c === "red" || c === "yellow" || c === "blue") selectColor(c, false);
 } catch (e) { /* URLが読めなくても手タップで選べる */}
 })();
 
+/* --- 表記揺れの正規化（送る前にここで吸収する） --- */
+function toHalfWidth(s) {
+return s.replace(/[Ａ-Ｚａ-ｚ０-９]/g, function (c) {
+return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+}).replace(/　/g, " ");
+}
+var ROMAN = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+function romanToInt(s) {
+var t = s.toUpperCase(), total = 0, prev = 0;
+for (var i = t.length - 1; i >= 0; i--) {
+var v = ROMAN[t[i]];
+if (!v) return null;
+if (v < prev) total -= v; else total += v;
+prev = v;
+}
+return total > 0 ? total : null;
+}
+function normChapter(v) {
+var s = toHalfWidth(String(v || "").trim());
+if (!s) return "";
+s = s.replace(/第/g, "").replace(/章/g, "")
+.replace(/chapter\.?/gi, "").replace(/ch\.?/gi, "").replace(/§/g, "").trim();
+var m = s.match(/\d+/);
+if (m) return String(parseInt(m[0], 10));
+var r = romanToInt(s.replace(/[^IVXLCDMivxlcdm]/g, ""));
+return r ? String(r) : "";
+}
+function normPage(v) {
+var s = toHalfWidth(String(v || "").trim());
+if (!s) return "";
+s = s.replace(/pp?\.?/gi, "").replace(/ページ/g, "").replace(/頁/g, "").trim();
+var m = s.match(/\d+/);
+return m ? String(parseInt(m[0], 10)) : "";
+}
+function normBook(v) { return toHalfWidth(String(v || "").trim()).replace(/\s+/g, " ");}
+
+/* --- 本のチップ（よく読む本はタップだけ） --- */
+var bookChips = document.querySelectorAll(".book-chip");
+function syncBookChips() {
+var cur = normBook(bookEl.value);
+for (var i = 0; i < bookChips.length; i++) {
+var b = bookChips[i].getAttribute("data-book");
+bookChips[i].setAttribute("aria-pressed",
+(b && normBook(b) === cur) ? "true" : "false");
+}
+}
+for (var ci = 0; ci < bookChips.length; ci++) {
+(function (chip) {
+chip.addEventListener("click", function () {
+var b = chip.getAttribute("data-book");
+if (b) { bookEl.value = b; syncBookChips(); saveCarry(); questionEl.focus(); }
+else { bookEl.value = ""; syncBookChips(); saveCarry(); bookEl.focus(); }
+hideError();
+});
+})(bookChips[ci]);
+}
+bookEl.addEventListener("input", syncBookChips);
+
+/* --- 章・ページのステッパー（±1ずつ。前回値からが基本） --- */
+var stepBtns = document.querySelectorAll(".step-btn");
+for (var si = 0; si < stepBtns.length; si++) {
+(function (btn) {
+btn.addEventListener("click", function () {
+var target = btn.getAttribute("data-step-target");
+var delta = parseInt(btn.getAttribute("data-step"), 10);
+var el = target === "chapter" ? chapterEl : pageEl;
+var cur = target === "chapter" ? normChapter(el.value) : normPage(el.value);
+var n = cur === "" ? (delta > 0 ? 0 : 1) : parseInt(cur, 10);
+n = Math.max(1, n + delta);
+el.value = String(n);
+saveCarry();
+hideError();
+});
+})(stepBtns[si]);
+}
+
 /* --- 本・章・ページの引き継ぎ（このブラウザに記憶） --- */
 function loadCarry() {
 try {
 var b = localStorage.getItem(LS_BOOK);
 var ch = localStorage.getItem(LS_CHAPTER);
 var p = localStorage.getItem(LS_PAGE);
-if (b) bookEl.value = b;
-if (ch) chapterEl.value = ch;
-if (p) pageEl.value = p;
+if (b) bookEl.value = normBook(b);
+if (ch) chapterEl.value = normChapter(ch);
+if (p) pageEl.value = normPage(p);
 if (b || ch || p) $("carryNote").textContent = "前回の本・章・ページを引き継いでいます。変わったら直してください。";
+syncBookChips();
 } catch (e) { /* 保存できない環境ではそのまま使う */}
 }
 function saveCarry() {
 try {
-localStorage.setItem(LS_BOOK, bookEl.value.trim());
-localStorage.setItem(LS_CHAPTER, chapterEl.value.trim());
-localStorage.setItem(LS_PAGE, pageEl.value.trim());
+localStorage.setItem(LS_BOOK, normBook(bookEl.value));
+localStorage.setItem(LS_CHAPTER, normChapter(chapterEl.value));
+localStorage.setItem(LS_PAGE, normPage(pageEl.value));
 } catch (e) { /* 保存できなくても送信は続ける */}
 }
 [bookEl, chapterEl, pageEl].forEach(function (el) {
@@ -388,6 +497,11 @@ showError("接続先が未設定のため、まだ送信できません。Apps S
 return;
 }
 
+/* 送信前に表記を正規化する（「第II章」→「2」、「ｐ．８５」→「85」など）。
+入力欄にも正規化後の値を書き戻すので、引き継ぎもきれいな形で残る。 */
+bookEl.value = normBook(bookEl.value);
+chapterEl.value = normChapter(chapterEl.value);
+pageEl.value = normPage(pageEl.value);
 saveCarry();
 sending = true;
 submitBtn.disabled = true;
