@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>疑問ポスト</title>
+<style>
+:root{
+--ink:#ffffff;
+--ink-dim:rgba(255,255,255,.78);
+--ink-faint:rgba(255,255,255,.58);
+--panel:rgba(255,255,255,.08);
+--panel-strong:rgba(255,255,255,.12);
+--line:rgba(255,255,255,.20);
+--warm:#ffb86b;
+--warm-ink:#2a1600;
+--red:#ff5d5d;
+--red-deep:#c62f3b;
+--yellow:#ffd23e;
+--yellow-deep:#d99a06;
+--blue:#5ea2ff;
+--blue-deep:#2f6fe0;
+--radius:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+min-height:100dvh;
+color:var(--ink);
+font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+background:
+radial-gradient(1.5px 1.5px at 12% 8%, rgba(255,255,255,.9) 50%, transparent 51%),
+radial-gradient(1px 1px at 28% 18%, rgba(255,255,255,.55) 50%, transparent 51%),
+radial-gradient(1.8px 1.8px at 82% 6%, rgba(255,255,255,.8) 50%, transparent 51%),
+radial-gradient(1px 1px at 68% 22%, rgba(255,255,255,.5) 50%, transparent 51%),
+radial-gradient(1.2px 1.2px at 44% 5%, rgba(255,255,255,.65) 50%, transparent 51%),
+radial-gradient(1px 1px at 92% 30%, rgba(255,255,255,.45) 50%, transparent 51%),
+radial-gradient(1px 1px at 6% 34%, rgba(255,255,255,.4) 50%, transparent 51%),
+linear-gradient(180deg,#070d2b 0%,#131a4a 38%,#2a1a5e 72%,#3d216e 100%);
+background-attachment:fixed;
+padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+-webkit-tap-highlight-color:transparent;
+}
+.wrap{max-width:520px;margin:0 auto;padding:22px 18px 36px}
+.moon{
+width:54px;height:54px;border-radius:50%;
+background:radial-gradient(circle at 36% 34%, #fff8dd, #ffe9a8 58%, #ffd873);
+box-shadow:0 0 34px rgba(255,216,115,.45);
+margin:2px 0 14px auto;
+position:relative;
+}
+.moon::after{
+content:"";position:absolute;inset:0;border-radius:50%;
+background:
+radial-gradient(circle at 62% 58%, rgba(214,178,84,.35) 0 7px, transparent 8px),
+radial-gradient(circle at 40% 66%, rgba(214,178,84,.28) 0 5px, transparent 6px);
+}
+h1{
+font-size:26px;line-height:1.35;margin:0 0 6px;font-weight:800;letter-spacing:.01em;
+}
+.lead{margin:0 0 20px;color:var(--ink-dim);font-size:15px;line-height:1.65}
+.lead strong{color:#fff}
+
+.notice{
+display:none;
+border:1.5px dashed rgba(255,184,107,.85);
+background:rgba(255,184,107,.14);
+color:#ffe3bd;
+border-radius:14px;
+padding:12px 14px;
+font-size:13.5px;line-height:1.6;
+margin:0 0 18px;
+}
+.notice.show{display:block}
+.notice b{color:#fff}
+.notice code{
+font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+font-size:12px;background:rgba(0,0,0,.28);padding:1px 5px;border-radius:6px;color:#fff;
+}
+
+.section-label{
+font-size:13px;font-weight:700;color:var(--ink-dim);
+margin:20px 2px 10px;display:flex;align-items:center;gap:8px;
+}
+.section-label::after{content:"";flex:1;height:1px;background:var(--line)}
+
+.colors{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.color-btn{
+appearance:none;border:2px solid transparent;cursor:pointer;
+min-height:104px;border-radius:20px;padding:14px 8px 12px;
+color:#fff;text-align:center;
+display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+font-family:inherit;
+transition:transform.12s ease, border-color.12s ease, box-shadow.12s ease;
+}
+.color-btn:active{transform:scale(.97)}
+.color-btn.dot{
+width:30px;height:30px;border-radius:50%;
+background:rgba(255,255,255,.92);
+box-shadow:inset 0 -3px 6px rgba(0,0,0,.18);
+display:grid;place-items:center;font-size:16px;line-height:1;
+}
+.color-btn.name{font-size:16.5px;font-weight:800;line-height:1.2}
+.color-btn.sub{font-size:11.5px;line-height:1.35;opacity:.92}
+.color-btn[data-color="red"]{background:linear-gradient(180deg,#e84855,#b92c38)}
+.color-btn[data-color="yellow"]{background:linear-gradient(180deg,#ffcf3d,#eaa90c);color:#332400}
+.color-btn[data-color="yellow"].dot{background:#fffbe8}
+.color-btn[data-color="blue"]{background:linear-gradient(180deg,#5ea2ff,#2f63c8)}
+.color-btn[aria-pressed="true"]{
+border-color:#fff;
+box-shadow:0 0 0 3px rgba(255,255,255,.35), 0 10px 24px rgba(0,0,0,.35);
+transform:translateY(-2px);
+}
+.color-btn[aria-pressed="false"]{opacity:.82}
+
+label.field{display:block;margin:0 0 12px}
+label.field span{
+display:block;font-size:13px;font-weight:700;color:var(--ink-dim);margin:0 2px 7px;
+}
+label.field span.opt{font-weight:400;color:var(--ink-faint);font-size:12px}
+input[type="text"],input[type="tel"]{
+width:100%;min-height:56px;
+border-radius:14px;border:1.5px solid var(--line);
+background:var(--panel);color:#fff;
+padding:13px 14px;font-size:17px;font-family:inherit;
+outline:none;
+}
+input::placeholder{color:rgba(255,255,255,.42)}
+input:focus{border-color:var(--warm);background:var(--panel-strong);box-shadow:0 0 0 3px rgba(255,184,107,.22)}
+#question{font-size:18px;min-height:60px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.carry{
+display:flex;align-items:center;justify-content:space-between;gap:10px;
+margin:2px 2px 0;font-size:12.5px;color:var(--ink-faint);line-height:1.5;
+}
+.carry button{
+appearance:none;border:0;background:none;color:var(--ink-dim);
+font-family:inherit;font-size:12.5px;text-decoration:underline;
+min-height:36px;padding:6px 4px;cursor:pointer;white-space:nowrap;
+}
+
+.submit{
+appearance:none;border:0;cursor:pointer;width:100%;
+min-height:64px;border-radius:999px;margin-top:22px;
+background:linear-gradient(180deg,#ffc37e,#ff9d45);
+color:var(--warm-ink);
+font-family:inherit;font-size:19px;font-weight:800;letter-spacing:.02em;
+box-shadow:0 12px 28px rgba(255,157,69,.32), inset 0 1px 0 rgba(255,255,255,.55);
+display:flex;align-items:center;justify-content:center;gap:10px;
+transition:transform.12s ease, opacity.12s ease;
+}
+.submit:active{transform:scale(.985)}
+.submit[disabled]{opacity:.55}
+.submit.plane{font-size:20px}
+.hint{margin:12px 6px 0;text-align:center;font-size:12.5px;color:var(--ink-faint);line-height:1.6}
+.error{
+display:none;margin-top:14px;border-radius:12px;padding:11px 13px;
+background:rgba(255,93,93,.18);border:1px solid rgba(255,93,93,.55);
+color:#ffd7d7;font-size:13.5px;line-height:1.6;
+}
+.error.show{display:block}
+
+/* 完了画面 */
+.done{display:none;text-align:center;padding-top:26px}
+.done.show{display:block}
+.done.cat{font-size:76px;line-height:1.1;margin:10px 0 6px}
+.done h2{font-size:25px;line-height:1.45;margin:0 0 10px;font-weight:800}
+.done p{color:var(--ink-dim);font-size:15px;line-height:1.7;margin:0 auto 8px;max-width:34em}
+.done.thrown{
+margin:18px auto 0;max-width:100%;
+background:var(--panel);border:1px solid var(--line);border-radius:14px;
+padding:12px 14px;text-align:left;font-size:14px;line-height:1.65;color:#fff;
+word-break:break-word;
+}
+.done.thrown.meta{color:var(--ink-faint);font-size:12.5px;margin-top:5px}
+.again{
+appearance:none;border:0;cursor:pointer;width:100%;
+min-height:60px;border-radius:999px;margin-top:22px;
+background:linear-gradient(180deg,#ffc37e,#ff9d45);color:var(--warm-ink);
+font-family:inherit;font-size:17.5px;font-weight:800;
+box-shadow:0 12px 28px rgba(255,157,69,.30);
+}
+.again:active{transform:scale(.985)}
+@media (prefers-reduced-motion: reduce){
+*{transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 入力画面 -->
+<main id="formView">
+<div class="moon" aria-hidden="true"></div>
+<h1>引っかかったら、<br>投げて忘れる。</h1>
+<p class="lead">読みながら出てきた疑問を1行だけ書いて投げる場所です。<strong>色を選んで、書いて、投げる。</strong>あとは進んで大丈夫。</p>
+
+<div class="notice" id="configNotice" role="status">
+<b>接続先未設定です。</b><br>
+まだ Apps Script につながっていません。ページのコード冒頭にある
+<code>ENDPOINT_URL</code> にウェブアプリの URL（…/exec）を設定すると、ここから送信できるようになります。
+</div>
+
+<div class="section-label">1. どんな引っかかり？</div>
+<div class="colors" role="group" aria-label="疑問の色">
+<button type="button" class="color-btn" data-color="red" aria-pressed="false">
+<span class="dot" aria-hidden="true">✕</span>
+<span class="name">進めない</span>
+<span class="sub">ここが分からず<br>先へ行けない</span>
+</button>
+<button type="button" class="color-btn" data-color="yellow" aria-pressed="false">
+<span class="dot" aria-hidden="true">?</span>
+<span class="name">引っかかる</span>
+<span class="sub">なんか引っかかる・<br>腑に落ちない</span>
+</button>
+<button type="button" class="color-btn" data-color="blue" aria-pressed="false">
+<span class="dot" aria-hidden="true">☆</span>
+<span class="name">気になる</span>
+<span class="sub">あとで知りたい・<br>面白そう</span>
+</button>
+</div>
+
+<div class="section-label">2. 疑問を1行だけ</div>
+<label class="field">
+<span>疑問 <span class="opt">— 完璧に書かなくていい、その場の言葉で</span></span>
+<input type="text" id="question" placeholder="例：なぜここで局所化するの？" autocomplete="off" enterkeyhint="next">
+</label>
+
+<div class="section-label">3. どこで出てきた？</div>
+<label class="field">
+<span>本</span>
+<input type="text" id="book" placeholder="例：Hartshorne『Algebraic Geometry』" autocomplete="off">
+</label>
+<div class="grid2">
+<label class="field">
+<span>章</span>
+<input type="text" id="chapter" placeholder="例：第II章" autocomplete="off">
+</label>
+<label class="field">
+<span>ページ</span>
+<input type="tel" id="page" inputmode="numeric" placeholder="例：85" autocomplete="off">
+</label>
+</div>
+<div class="carry">
+<span id="carryNote">本・章・ページは前回の入力を自動で引き継ぎます。</span>
+<button type="button" id="clearPlace">場所をクリア</button>
+</div>
+
+<div class="error" id="errorBox" role="alert"></div>
+
+<button type="button" class="submit" id="submitBtn">
+<span class="plane" aria-hidden="true">📮</span><span>ポストに投げる</span>
+</button>
+<p class="hint">投げたら、この疑問のことは忘れて読み進めて大丈夫です。</p>
+</main>
+
+<!-- 完了画面 -->
+<section class="done" id="doneView" aria-live="polite">
+<div class="cat" aria-hidden="true">🐱</div>
+<h2>投げたよ。<br>もう忘れて進んで大丈夫</h2>
+<p>疑問はポストの中に保管されました。<br>頭の中に抱えたままにしなくて大丈夫です。</p>
+<div class="thrown" id="thrownBox"></div>
+<button type="button" class="again" id="againBtn">続けて投げる</button>
+<p class="hint">本・章・ページはそのまま引き継がれています。</p>
+</section>
+
+</div>
+
+<script>
+/* ============================================================
+Apps Script の接続先
+------------------------------------------------------------
+Apps Script のウェブアプリ URL（…/exec）を ENDPOINT_URL に
+入れるだけで接続できます。設定はこの1つだけです。
+送信データは color / text / book / chapter / page の5項目を
+FormData（multipart/form-data）で送ります。color の値は
+英語の red / yellow / blue です。
+空のままだと、ページ上に「接続先未設定」と表示され、
+送信は行われません。
+============================================================ */
+var ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbz43Dis7uB1DCvN1QarHlpynzO9Whx-UEVxsqM405y8D9kBsXhQtE2SZrERZBjyk0OF/exec";
+/* ============================================================ */
+
+var COLOR_LABEL = { red: "🔴 進めない", yellow: "🟡 引っかかる", blue: "🔵 気になる"};
+var COLOR_VALUE = { red: "赤（進めない）", yellow: "黄（引っかかる）", blue: "青（気になる）"};
+
+var LS_BOOK = "yw_post_book";
+var LS_CHAPTER = "yw_post_chapter";
+var LS_PAGE = "yw_post_page";
+
+var selectedColor = null;
+var sending = false;
+
+var $ = function (id) { return document.getElementById(id);};
+var formView = $("formView"), doneView = $("doneView");
+var questionEl = $("question"), bookEl = $("book"), chapterEl = $("chapter"), pageEl = $("page");
+var errorBox = $("errorBox"), submitBtn = $("submitBtn");
+
+function isConfigured() {
+return typeof ENDPOINT_URL === "string" && ENDPOINT_URL.trim()!== "";
+}
+
+/* --- 色の選択 --- */
+function selectColor(color, focusQuestion) {
+selectedColor = color;
+var btns = document.querySelectorAll(".color-btn");
+for (var i = 0; i < btns.length; i++) {
+btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-color") === color? "true": "false");
+}
+if (focusQuestion) { try { questionEl.focus({ preventScroll: false});} catch (e) { questionEl.focus();}}
+}
+var colorBtns = document.querySelectorAll(".color-btn");
+for (var i = 0; i < colorBtns.length; i++) {
+(function (btn) {
+btn.addEventListener("click", function () {
+selectColor(btn.getAttribute("data-color"), true);
+hideError();
+});
+})(colorBtns[i]);
+}
+
+/* URLパラメータ?c=red / yellow / blue で最初から色を選ぶ */
+(function initFromUrl() {
+try {
+var params = new URLSearchParams(window.location.search);
+var c = (params.get("c") || "").toLowerCase();
+if (c === "red" || c === "yellow" || c === "blue") selectColor(c, false);
+} catch (e) { /* URLが読めなくても手タップで選べる */}
+})();
+
+/* --- 本・章・ページの引き継ぎ（このブラウザに記憶） --- */
+function loadCarry() {
+try {
+var b = localStorage.getItem(LS_BOOK);
+var ch = localStorage.getItem(LS_CHAPTER);
+var p = localStorage.getItem(LS_PAGE);
+if (b) bookEl.value = b;
+if (ch) chapterEl.value = ch;
+if (p) pageEl.value = p;
+if (b || ch || p) $("carryNote").textContent = "前回の本・章・ページを引き継いでいます。変わったら直してください。";
+} catch (e) { /* 保存できない環境ではそのまま使う */}
+}
+function saveCarry() {
+try {
+localStorage.setItem(LS_BOOK, bookEl.value.trim());
+localStorage.setItem(LS_CHAPTER, chapterEl.value.trim());
+localStorage.setItem(LS_PAGE, pageEl.value.trim());
+} catch (e) { /* 保存できなくても送信は続ける */}
+}
+[bookEl, chapterEl, pageEl].forEach(function (el) {
+el.addEventListener("input", saveCarry);
+el.addEventListener("change", saveCarry);
+});
+$("clearPlace").addEventListener("click", function () {
+bookEl.value = ""; chapterEl.value = ""; pageEl.value = "";
+saveCarry();
+$("carryNote").textContent = "本・章・ページは前回の入力を自動で引き継ぎます。";
+bookEl.focus();
+});
+loadCarry();
+
+/* --- 接続先未設定の表示 --- */
+if (!isConfigured()) $("configNotice").classList.add("show");
+
+function showError(msg) { errorBox.textContent = msg; errorBox.classList.add("show");}
+function hideError() { errorBox.classList.remove("show"); errorBox.textContent = "";}
+
+/* --- 送信 --- */
+submitBtn.addEventListener("click", function () {
+if (sending) return;
+hideError();
+
+if (!selectedColor) {
+showError("まず色を選んでください（進めない／引っかかる／気になる）。");
+window.scrollTo({ top: 0, behavior: "smooth"});
+return;
+}
+var q = questionEl.value.trim();
+if (!q) {
+showError("疑問を1行だけ書いてください。短くて大丈夫です。");
+questionEl.focus();
+return;
+}
+if (!isConfigured()) {
+showError("接続先が未設定のため、まだ送信できません。Apps Script のウェブアプリ URL（ENDPOINT_URL）を設定すると投げられるようになります。");
+return;
+}
+
+saveCarry();
+sending = true;
+submitBtn.disabled = true;
+submitBtn.querySelector("span:last-child").textContent = "投げています…";
+
+var body = new FormData();
+body.append("color", selectedColor);
+body.append("text", q);
+body.append("book", bookEl.value.trim());
+body.append("chapter", chapterEl.value.trim());
+body.append("page", pageEl.value.trim());
+
+fetch(ENDPOINT_URL, {
+method: "POST",
+mode: "no-cors",
+body: body
+}).then(function () {
+showDone(q);
+}).catch(function () {
+/* no-cors では結果を読めないため、通信自体が失敗したときだけここに来る */
+showDone(q);
+}).finally(function () {
+sending = false;
+submitBtn.disabled = false;
+submitBtn.querySelector("span:last-child").textContent = "ポストに投げる";
+});
+});
+
+function showDone(q) {
+var meta = [];
+if (bookEl.value.trim()) meta.push(bookEl.value.trim());
+if (chapterEl.value.trim()) meta.push(chapterEl.value.trim());
+if (pageEl.value.trim()) meta.push("p." + pageEl.value.trim());
+var box = $("thrownBox");
+box.innerHTML = "";
+var main = document.createElement("div");
+main.textContent = (COLOR_LABEL[selectedColor]? COLOR_LABEL[selectedColor] + "　": "") + q;
+box.appendChild(main);
+if (meta.length) {
+var m = document.createElement("div");
+m.className = "meta";
+m.textContent = meta.join(" ・ ");
+box.appendChild(m);
+}
+formView.style.display = "none";
+doneView.classList.add("show");
+window.scrollTo({ top: 0, behavior: "smooth"});
+}
+
+$("againBtn").addEventListener("click", function () {
+questionEl.value = "";
+doneView.classList.remove("show");
+formView.style.display = "";
+window.scrollTo({ top: 0, behavior: "smooth"});
+try { questionEl.focus({ preventScroll: true});} catch (e) {}
+});
+
+/* Enterで誤送信しないよう、疑問欄のEnterは章の欄へ進むだけにする */
+questionEl.addEventListener("keydown", function (e) {
+if (e.key === "Enter") { e.preventDefault(); bookEl.focus();}
+});
+</script>
+</body>
+</html>
